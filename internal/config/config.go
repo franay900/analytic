@@ -3,6 +3,7 @@ package config
 import (
 	"log"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -10,6 +11,20 @@ type Config struct {
 	HTTP       HTTPConfig
 	ClickHouse ClickHouseConfig
 	Kafka      KafkaConfig
+	Log        LogConfig
+}
+
+type LogConfig struct {
+	// Level: debug, info, warn, error (default: info)
+	Level string
+	// Format: json, text (default: text for local, json for prod)
+	Format string
+	// FilePath: absolute path to log file.
+	// Example: /var/log/analytic/app.log
+	// Empty = stdout only.
+	FilePath string
+	// AddSource adds source file:line to every log record.
+	AddSource bool
 }
 
 type HTTPConfig struct {
@@ -59,10 +74,18 @@ func Load() *Config {
 		GroupID: getEnv("KAFKA_GROUP_ID", "ads-consumer-group"),
 	}
 
+	logCfg := LogConfig{
+		Level:     getEnv("LOG_LEVEL", "info"),
+		Format:    getEnv("LOG_FORMAT", "text"),
+		FilePath:  getEnv("LOG_FILE", ""),
+		AddSource: strings.ToLower(getEnv("LOG_ADD_SOURCE", "false")) == "true",
+	}
+
 	return &Config{
 		HTTP:       httpCfg,
 		ClickHouse: chCfg,
 		Kafka:      kafkaCfg,
+		Log:        logCfg,
 	}
 }
 
